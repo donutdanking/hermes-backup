@@ -1,0 +1,95 @@
+{
+  "jobs": [
+    {
+      "id": "236ad12f2ea5",
+      "name": "Auto Post Blog Harian",
+      "prompt": "## TUGAS: Auto Post Blog Harian + SEO (RankMath)\n\n### CRITICAL: Auth Setup\nAmbil Google access token pertama:\n```bash\nTOKEN=$(python3 ~/.hermes/skills/productivity/google-workspace/scripts/gsa_auth.py get-token)\n```\nToken ini expire dalam 1 jam. Jika job jalan lama, perlu re-fetch.\n\n### Langkah:\n\n1. **Cek Calendar**: cari baris dengan Date = HARI INI dan Post Time cocok jam skrg\n   - Gunakan Sheets API dengan Bearer token dari gsa_auth.py\n   - GET https://sheets.googleapis.com/v4/spreadsheets/16Nt9_ADzsdoq4VPaWiv9a2k1oFQQFzaZ0xlOzebrdko/values/Calendar!A1:H100\n\n2. **Untuk setiap artikel yang cocok**:\n   a. Cari file .md di GitHub (donutdanking/bawang-merah-articles) berdasarkan judul\n   b. Fetch file, convert markdown ke HTML\n   c. **Ekstrak excerpt (meta description)**:\n      - Skip baris \"Oleh: Bawang Merah Indonesia\" / \"By: Bawang Merah Indonesia\"\n      - Ambil **paragraf pertama yang bermakna** (min 50 karakter)\n      - Potong di 155 karakter + tambah \"...\"\n   d. **POST ke WordPress** (Basic Auth):\n      - POST https://bawangmerahindo.com/wp-json/wp/v2/posts\n      - Auth: adminwebex01 / WP_APP_PASSWORD_REDACTED\n      - Body: title, content (HTML), excerpt, status=publish, categories=[64], tags=[\"bawang-merah\",\"shallot\"] + 2 keyword\n   \n   e. **SETELAH post sukses**, set RankMath SEO via POST ke:\n      - POST https://bawangmerahindo.com/wp-json/rankmath/v1/updateMeta\n      - Auth: Basic Auth (sama)\n      - Body: objectType=post, objectID=[POST_ID], meta: title, description, robots=index\n   \n   f. Update Calendar Status jadi \"Published\" via Sheets API\n   g. Append ke Published sheet: [Judul, \"Blog\", URL WP post, Tanggal, Bahasa, Catatan]\n\n3. **Jika tidak ada jadwal** → SKIP\n\n### Credentials:\n- Spreadsheet ID: 16Nt9_ADzsdoq4VPaWiv9a2k1oFQQFzaZ0xlOzebrdko\n- GitHub PAT: github_pat_REDACTED\n- WP URL: https://bawangmerahindo.com\n- WP Basic Auth: adminwebex01 / WP_APP_PASSWORD_REDACTED\n\n### Google Sheets API (pakai gsa_auth.py):\n- Baca: python3 gsa_auth.py sheets-get {sheet_id} Calendar!A1:H100\n- Update cell: PATCH https://sheets.googleapis.com/v4/spreadsheets/{id}/values/{range}?valueInputOption=USER_ENTERED\n\nLapor hasil: judul, URL post, SEO title, excerpt.",
+      "skills": [
+        "google-workspace",
+        "github"
+      ],
+      "skill": "google-workspace",
+      "model": null,
+      "provider": null,
+      "base_url": null,
+      "script": null,
+      "no_agent": false,
+      "context_from": null,
+      "schedule": {
+        "kind": "cron",
+        "expr": "0 7,19 * * *",
+        "display": "0 7,19 * * *"
+      },
+      "schedule_display": "0 7,19 * * *",
+      "repeat": {
+        "times": null,
+        "completed": 1
+      },
+      "enabled": true,
+      "state": "scheduled",
+      "paused_at": null,
+      "paused_reason": null,
+      "created_at": "2026-05-10T01:31:14.974338+07:00",
+      "next_run_at": "2026-05-10T07:00:00+07:00",
+      "last_run_at": "2026-05-10T02:05:40.958978+07:00",
+      "last_status": "ok",
+      "last_error": null,
+      "last_delivery_error": null,
+      "deliver": "origin",
+      "origin": {
+        "platform": "telegram",
+        "chat_id": "795087652",
+        "chat_name": "Danking Donut",
+        "thread_id": null
+      },
+      "enabled_toolsets": null,
+      "workdir": null
+    },
+    {
+      "id": "04bbd0e8b98d",
+      "name": "Cek Approval 21:00",
+      "prompt": "## TUGAS: Cek Approval + Update Analytics\n\n### CRITICAL: Auth Setup\nAmbil Google access token pertama:\n```bash\nTOKEN=$(python3 ~/.hermes/skills/productivity/google-workspace/scripts/gsa_auth.py get-token)\n```\n\n### PART 1 — Cek Approval Baru\n\nCek spreadsheet tab **Ideas** (sheet \"Ideas\") untuk approval baru yang belum diproses.\n\n#### STEP 1 — Cek Kolom H (Approval Title/Topic)\nKolom H = TRUE / ✅ / 'TRUE'\nKolom E (Status) = 'Idea'\n\nUntuk setiap baris yang cocok:\n1. Ubah Status jadi 'Writing'\n2. Cari referensi web terkait topik artikel\n3. Tulis 2 versi artikel (ID + EN), 800-1200 kata masing-masing\n4. **SEO requirements:**\n   - Keyword utama di **100 kata pertama**\n   - H2, H3 subheadings\n   - **Paragraf pertama = ringkasan** (untuk meta description)\n   - Internal link ke artikel terkait\n   - CTA di akhir\n5. Push file .md ke GitHub: `artikel-[no]-id-[slug].md` dan `artikel-[no]-en-[slug].md`\n   - Repo: donutdanking/bawang-merah-articles\n   - Branch: published (atau main kalau published tidak ada)\n   - Token: github_pat_REDACTED\n6. Update kolom J (link GitHub ID) dan K (link GitHub EN)\n7. Ubah Status jadi 'Written'\n\n#### STEP 2 — Cek Kolom I (Approval Artikel)\nKolom I = TRUE / ✅ / 'TRUE'\nKolom E (Status) = 'Written'\nBELUM ada di Calendar\n\nUntuk setiap baris:\n1. Tambahkan ke Calendar sheet:\n   - Baris 1: [besok_tanggal, judul ID, bawangmerahindo.com, Scheduled, Dan, ID, catatan, 07:00]\n   - Baris 2: [besok_tanggal, judul EN, bawangmerahindo.com, Scheduled, Dan, EN, catatan, 19:00]\n2. Ubah Status jadi 'Scheduled'\n\n### PART 2 — Update Sheet Analytics\n\nBaca sheet Published untuk artikel 7 hari terakhir, append ke Analytics sheet:\n[Judul, \"Blog\", 0, 0, 0, 0, \"YYYY-MM-DD - YYYY-MM-DD\"]\n\n### Google Sheets API (pakai gsa_auth.py):\n```bash\n# Baca sheet\npython3 ~/.hermes/skills/productivity/google-workspace/scripts/gsa_auth.py sheets-get {sheet_id} \"Ideas!A1:L100\"\n\n# Update cells\n# PATCH via curl dengan Bearer token dari gsa_auth.py get-token\n```\n\n### Credentials:\n- Spreadsheet ID: 16Nt9_ADzsdoq4VPaWiv9a2k1oFQQFzaZ0xlOzebrdko\n- GitHub PAT: github_pat_REDACTED\n\nKerjakan PART 1 dulu baru PART 2. Lapor ringkasan: berapa artikel diproses, jadwal ditambahkan, error (kalau ada).",
+      "skills": [
+        "google-workspace",
+        "github"
+      ],
+      "skill": "google-workspace",
+      "model": null,
+      "provider": null,
+      "base_url": null,
+      "script": null,
+      "no_agent": false,
+      "context_from": null,
+      "schedule": {
+        "kind": "cron",
+        "expr": "0 21 * * *",
+        "display": "0 21 * * *"
+      },
+      "schedule_display": "0 21 * * *",
+      "repeat": {
+        "times": null,
+        "completed": 0
+      },
+      "enabled": true,
+      "state": "scheduled",
+      "paused_at": null,
+      "paused_reason": null,
+      "created_at": "2026-05-10T01:31:36.752063+07:00",
+      "next_run_at": "2026-05-10T21:00:00+07:00",
+      "last_run_at": null,
+      "last_status": null,
+      "last_error": null,
+      "last_delivery_error": null,
+      "deliver": "origin",
+      "origin": {
+        "platform": "telegram",
+        "chat_id": "795087652",
+        "chat_name": "Danking Donut",
+        "thread_id": null
+      },
+      "enabled_toolsets": null,
+      "workdir": null
+    }
+  ],
+  "updated_at": "2026-05-10T02:05:40.960716+07:00"
+}

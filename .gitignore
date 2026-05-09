@@ -1,10 +1,8 @@
 # Secrets - NEVER commit these
-*.json
 *.env
 *token*
 *secret*
 *password*
-*key*
 *credential*
 .env
 secrets/
@@ -17,5 +15,6 @@ __pycache__/
 # Logs
 *.log
 logs/
-!cron/*.json
-cron/*.json
+
+# Allow specific JSON files
+!cron/jobs.json
